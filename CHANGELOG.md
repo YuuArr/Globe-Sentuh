@@ -37,12 +37,28 @@ Changed vs thesis (`v1.0-skripsi`)
 - Question selection sorts the candidates before the random pick, so `--seed` gives
   a repeatable quiz; the choice is still uniformly random over the same questions.
 
+Smaller behaviour differences
+- Startup failure (server unreachable or a non-`success` reply for continents or
+  questions) now exits with status code 1; the thesis exited with 0, and continued
+  with partial data when a reply was not `success`.
+- If sending a newly registered card to the web fails, the error is logged and the
+  device keeps polling; the thesis went on to read the card as a student card.
+- An empty speech result never counts as a correct voice answer, even for a question
+  with an empty keyword.
+- Learn mode handles one touched sensor per poll (0.1 s); the thesis handled every
+  sensor touched in the same poll, one after the other.
+- `api_soal.php?action=save_riwayat` rejects a body without `skor_total`.
+- All cached audio files are named `instruksi_<key>.mp3` (thesis: `materi_<id>.mp3` and
+  `soal_teks_<id>.mp3` for descriptions and questions).
+
 Known limitations
 - The refactored Raspberry Pi driver has not been run on the physical globe.
-- Admin pages still build SQL with escaping rather than prepared statements and do
-  not escape all output.
-- Spoken descriptions are cached; after editing a description, clear
-  `/tmp/instruksi_*.mp3` on the Pi.
+- Web admin security is thesis-level (see README "Known limitations"): SQL built
+  with escaping, output not always escaped (a reflected XSS in `kelas.php`), delete
+  actions are GET links without CSRF protection, and the device API has no
+  authentication.
+- Spoken text is cached per key; after editing a description, or giving a card to
+  another student, clear `/tmp/instruksi_*.mp3` on the Pi.
 - Voice answers need internet (Google Speech Recognition).
 
 ## v1.0-skripsi — thesis version (2026)

@@ -138,7 +138,8 @@ Then type commands:
 | `say asia` | speak an answer |
 | `quit` | stop |
 
-Or replay a whole scripted session (learn mode, then a 10-question quiz scoring 90):
+`--fast` skips real waiting, so use it only with `--script`: interactively it makes
+the 10-second touch window pass at once. Or replay a whole scripted session (learn mode, then a 10-question quiz scoring 90):
 
 ```bash
 python -m globe_sentuh --simulate --fast --seed 7 --script examples/demo.txt
@@ -203,7 +204,7 @@ docs/                    architecture, algorithm, API, field test, images
 
 ## Engineering notes
 
-The thesis code was a single 400-line script that only ran on the Pi. For this
+The thesis code was a single ~470-line script that only ran on the Pi. For this
 repository I refactored it after the thesis, keeping the behaviour the field test
 measured:
 
@@ -213,10 +214,11 @@ measured:
   imported only in `hardware/rpi.py`, so the package installs on any laptop.
 - **Tests without hardware.** A fake clock makes the 10-second touch window and LED
   timings instant in tests; a fake API records what would be sent to the server.
-  71 tests cover the DDA rules, the 3-attempt flow, timeouts, payload shapes and the
+  75 tests cover the DDA rules, the 3-attempt flow, timeouts, payload shapes and the
   power-button timing. CI runs them plus an end-to-end smoke test of the Docker stack.
-- **Safer web API.** Endpoints used by the device and the login use prepared
+- **Safer device API.** The endpoints the device calls and the login use prepared
   statements; passwords are hashed; DB credentials come from environment variables.
+  The rest of the admin is still thesis-level (see below).
 - **Honest history.** The original code is preserved in [`legacy/`](legacy/) and tagged
   `v1.0-skripsi`; every change since is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -224,11 +226,15 @@ measured:
 
 - The refactored Raspberry Pi driver (`hardware/rpi.py`) has not been run on the
   physical globe; the hardware belongs to the university lab.
-- Admin pages (not used by the device) still build SQL with escaping instead of
-  prepared statements, and do not escape all output (possible stored XSS by a
-  logged-in teacher).
-- Spoken text is cached per key; after editing a continent description in the admin,
-  clear the cache folder (`/tmp/instruksi_*.mp3`) on the Pi.
+- The web admin is meant for a school LAN, not the internet. Admin pages still build
+  SQL with escaping instead of prepared statements; output is not always escaped
+  (e.g. a reflected XSS through `kelas.php?detail=`); delete actions are plain GET
+  links without CSRF tokens; the session cookie has no `HttpOnly`/`SameSite` flags;
+  and the device API has no authentication, so anyone on the network can read a
+  student's name by card UID or submit a score.
+- Spoken text is cached per key; after editing a continent description, or giving a
+  card to another student (the greeting is cached per card), clear the cache folder
+  (`/tmp/instruksi_*.mp3`) on the Pi.
 - Speech recognition uses Google's online service, so voice answers need internet.
 
 ## Publication

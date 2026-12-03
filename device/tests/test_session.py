@@ -324,3 +324,18 @@ def test_run_cycle_quiz():
     )
     app.run_cycle()
     assert len(api.quizzes) == 1
+
+
+def test_run_cycle_pauses_one_second_before_next_card():
+    # probe14: "Setelah break, sistem akan jeda sebentar lalu mengulang dari awal"
+    clock = FakeClock()
+    sleeps = []
+    real_sleep = clock.sleep
+    clock.sleep = lambda s: (sleeps.append(s), real_sleep(s))
+    app, _ = loaded_app(
+        clock=clock,
+        rfid=FakeRfid(["111"]),
+        buttons=FakeButtons(clock, learn_at=[1.0], quiz_at=[3.0]),
+    )
+    app.run_cycle()
+    assert sleeps[-1] == 1.0

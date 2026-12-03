@@ -25,6 +25,7 @@ AFTER_TOUCH_S = 1.0  # pause after a continent was explained
 AFTER_ERROR_S = 2.0  # pause after an error phrase
 LED_CORRECT_S = 2.0
 LED_REVEAL_S = 3.0
+AFTER_SESSION_S = 1.0  # pause before waiting for the next card
 
 
 @dataclass
@@ -222,8 +223,9 @@ class GlobeApp:
         while True:
             if self.hw.buttons.learn_pressed():
                 self.run_learn_mode(uid)
-                return
+                break
             if self.hw.buttons.quiz_pressed():
                 self.run_quiz_mode(uid)
-                return
+                break
             self.hw.clock.sleep(POLL_S)
+        self.hw.clock.sleep(AFTER_SESSION_S)

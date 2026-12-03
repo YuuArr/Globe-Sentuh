@@ -43,6 +43,10 @@ class SimulatedInput:
         self._queue: deque[str] = deque()
         self._lock = threading.Lock()
         self.finished = False
+        # Kinds asked for while the current head command waited. When a device
+        # asks a second time and nobody took the head, no device in this state
+        # reads that command: it is dropped, as the real globe ignores it.
+        self._asked: set[str] = set()
         if lines is not None:
             self._queue.extend(line.strip() for line in lines)
             self.finished = True
@@ -82,6 +86,7 @@ class SimulatedInput:
         with self._lock:
             while True:
                 if not self._queue:
+                    self._asked.clear()
                     if self.finished:
                         raise EndOfInput
                     return None
@@ -90,17 +95,22 @@ class SimulatedInput:
                     raise EndOfInput
                 if found in ("empty", "unknown", "help"):
                     self._queue.popleft()
+                    self._asked.clear()
                     if found == "unknown":
                         self.out(UNKNOWN)
                     elif found == "help":
                         self.out(HELP)
                     continue
                 if found != kind:
-                    if not drop_others:
+                    stale = kind in self._asked and found not in self._asked
+                    if not (drop_others or stale):
+                        self._asked.add(kind)
                         return None
                     self.out(f"(diabaikan: {self._queue.popleft()})")
+                    self._asked.clear()
                     continue
                 self._queue.popleft()
+                self._asked.clear()
                 return value if value is not None else True
 
 

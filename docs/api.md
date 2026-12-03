@@ -11,7 +11,7 @@ Smoke test: [`scripts/smoke_api.sh`](../scripts/smoke_api.sh).
 | `api_cek_siswa.php?rfid=UID` | GET | card UID | `{"status":"terdaftar","nama_siswa":"…"}` or `{"status":"tidak_terdaftar"}` |
 | `api_belajar.php?action=save_log` | POST form | `rfid_tag`, `id_benua` | `{"status":"success"}` |
 | `api_soal.php?action=save_riwayat` | POST JSON | see below | `{"status":"success"}` |
-| `api_scan.php?action=cek_status` | GET | — | `{"id":1,"rfid_tag":"…","status":"idle"\|"menunggu"\|"selesai"}` |
+| `api_scan.php?action=cek_status` | GET | — | `{"rfid_tag":"…","status":"idle"\|"menunggu"\|"selesai"}` |
 | `api_scan.php?action=simpan_kartu` | POST JSON | `{"rfid_tag":"UID"}` | `{"status":"success"}` |
 | `api_scan.php?action=mulai_scan` | GET | — (called by the web page) | `{"status":"success"}` |
 

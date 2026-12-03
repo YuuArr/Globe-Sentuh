@@ -105,3 +105,34 @@ def test_microphone_drops_non_voice_commands():
     hw, out = make(["1", "b", "say eropa"])
     assert hw.mic.listen(4, 4) == "eropa"
     assert sum("diabaikan" in line for line in out) == 2
+
+
+def test_button_prompt_skips_a_stale_command():
+    # A second card tap at the "blue or red button" prompt does nothing on the
+    # real globe; it must not block the buttons forever.
+    hw, out = make(["tap 100000000001", "b"])
+    for _ in range(3):
+        if hw.buttons.learn_pressed() or hw.buttons.quiz_pressed():
+            break
+    else:
+        pytest.fail("button press never arrived")
+    assert any("diabaikan: tap 100000000001" in line for line in out)
+
+
+def test_learn_mode_skips_a_stale_command():
+    hw, out = make(["say asia", "b", "m"])
+    pressed = False
+    for _ in range(5):
+        hw.touch.touched_pin()
+        if hw.buttons.quiz_pressed():
+            pressed = True
+            break
+    assert pressed
+    assert sum("diabaikan" in line for line in out) == 2  # "say asia" and "b"
+
+
+def test_command_for_another_device_in_same_poll_is_not_dropped():
+    hw, out = make(["m"])
+    assert hw.touch.touched_pin() is None
+    assert hw.buttons.quiz_pressed() is True
+    assert not any("diabaikan" in line for line in out)
