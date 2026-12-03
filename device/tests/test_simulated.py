@@ -1,0 +1,81 @@
+import pytest
+
+from globe_sentuh.hardware.simulated import (
+    EndOfInput,
+    SimulatedInput,
+    bind_continents,
+    build_simulated_hardware,
+)
+from globe_sentuh.models import Continent
+
+CONTINENTS = [
+    Continent(2, "Afrika", 6, 26, "-"),
+    Continent(1, "Asia", 5, 21, "-"),
+]
+
+
+def make(lines):
+    out = []
+    inp = SimulatedInput(lines, out=out.append)
+    hw = build_simulated_hardware(inp, clock_scale=0.0)
+    bind_continents(hw, CONTINENTS)
+    return hw, out
+
+
+def test_touch_key_maps_to_sensor_pin():
+    hw, out = make(["1", "2"])
+    assert hw.touch.touched_pin() == 5  # key 1 = lowest continent id (Asia)
+    assert hw.touch.touched_pin() == 6
+    assert any("1 = Asia" in line for line in out)
+
+
+def test_tap_command_returns_uid():
+    hw, _ = make(["tap 100000000001"])
+    assert hw.rfid.read_uid_nonblocking() == "100000000001"
+
+
+def test_reads_only_consume_their_own_kind():
+    hw, _ = make(["b", "1"])
+    assert hw.touch.touched_pin() is None
+    assert hw.buttons.quiz_pressed() is False
+    assert hw.buttons.learn_pressed() is True
+    assert hw.touch.touched_pin() == 5
+
+
+def test_say_command_feeds_microphone():
+    hw, _ = make(["say Benua Asia"])
+    assert hw.mic.listen(4, 4) == "benua asia"
+
+
+def test_microphone_times_out_with_empty_string():
+    out = []
+    inp = SimulatedInput(None, out=out.append, read_stdin=False)
+    hw = build_simulated_hardware(inp, clock_scale=0.0)
+    assert hw.mic.listen(0.05, 0.05) == ""
+
+
+def test_simulated_ignores_unknown_commands():
+    hw, out = make(["9", "", "xyz", "m"])
+    assert hw.buttons.quiz_pressed() is True
+    assert sum("Perintah tidak dikenal" in line for line in out) == 2  # "9" and "xyz"
+
+
+def test_speaker_and_leds_print():
+    hw, out = make([])
+    hw.speaker.say("k", "Halo")
+    hw.leds.on(21)
+    assert "[SUARA] Halo" in out
+    assert "[LED] Asia NYALA" in out
+
+
+def test_end_of_script_raises():
+    hw, _ = make(["tap 1"])
+    hw.rfid.read_uid_nonblocking()
+    with pytest.raises(EndOfInput):
+        hw.rfid.read_uid_nonblocking()
+
+
+def test_quit_raises():
+    hw, _ = make(["quit"])
+    with pytest.raises(EndOfInput):
+        hw.buttons.learn_pressed()
