@@ -96,3 +96,16 @@ def test_pick_question_same_seed_same_pick_whatever_the_server_order():
     a = pick_question({1: qs}, 1, set(), random.Random(7))
     b = pick_question({1: list(reversed(qs))}, 1, set(), random.Random(7))
     assert a.id == b.id
+
+
+def test_reproduces_thesis_table_3_9():
+    # Journal Table 3.9: 10 rounds, the level of each round and whether it was
+    # answered correctly within 3 attempts; the "points" column sums to 70.
+    rounds = [(1, True), (2, True), (3, False), (2, False), (1, True),
+              (2, True), (3, True), (3, False), (2, True), (3, True)]  # fmt: skip
+    level, score = 1, 0
+    for expected_level, correct in rounds:
+        assert level == expected_level
+        score += 10 if correct else 0
+        level = next_level(level, correct)
+    assert score == 70
