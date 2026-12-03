@@ -35,6 +35,7 @@ def pick_question(
         candidates = pool.get(lv) or []
         if not candidates:
             continue
+        candidates = sorted(candidates, key=lambda q: q.id)
         fresh = [q for q in candidates if q.id not in answered]
         return rng.choice(fresh or candidates)
     raise ValueError("question pool is empty")

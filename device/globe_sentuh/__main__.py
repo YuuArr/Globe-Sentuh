@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import random
 from dataclasses import replace
 from pathlib import Path
 
@@ -17,11 +18,17 @@ from .api_client import ApiClient
 from .config import load_config
 from .session import GlobeApp
 
+# Where docker compose publishes the web stack (see docker-compose.yml).
+SIMULATION_API_URL = "http://localhost:8080/globe3"
+
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="globe-sentuh", description=__doc__.splitlines()[0])
     p.add_argument("--simulate", action="store_true", help="run without Raspberry Pi hardware")
     p.add_argument("--script", type=Path, help="(simulation) read commands from a file")
+    p.add_argument(
+        "--seed", type=int, help="(simulation) fixed random seed, so quiz questions repeat"
+    )
     p.add_argument("--fast", action="store_true", help="(simulation) do not wait in real time")
     p.add_argument("--audio", action="store_true", help="(simulation) speak aloud with gTTS")
     p.add_argument("--api-url", help="base URL of the PHP API, e.g. http://localhost:8080/globe3")
@@ -38,6 +45,8 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(os.environ)
     if args.api_url:
         cfg = replace(cfg, api_base_url=args.api_url.rstrip("/"))
+    elif args.simulate and "GLOBE_API_URL" not in os.environ:
+        cfg = replace(cfg, api_base_url=SIMULATION_API_URL)
 
     if args.simulate:
         from .hardware.simulated import (
@@ -60,7 +69,8 @@ def main(argv: list[str] | None = None) -> int:
 
         hw = build_rpi_hardware(cfg)
 
-    app = GlobeApp(hw, ApiClient(cfg.api_base_url), cfg)
+    rng = random.Random(args.seed) if args.seed is not None else None
+    app = GlobeApp(hw, ApiClient(cfg.api_base_url), cfg, rng=rng)
     try:
         if not app.load_data():
             return 1

@@ -87,3 +87,12 @@ def test_question_from_api_defaults_led_on():
     assert (question.id, question.continent_id, question.level) == (7, 2, 2)
     assert Question.from_api({**row, "status_led": "off"}, 2).led_enabled is False
     assert Question.from_api({**row, "kunci_jawaban_suara": None}, 2).voice_key == "none"
+
+
+def test_pick_question_same_seed_same_pick_whatever_the_server_order():
+    # The PHP API returns questions in ORDER BY RAND(); a fixed seed must
+    # still give the same question, so the simulation demo is repeatable.
+    qs = [q(i) for i in range(1, 9)]
+    a = pick_question({1: qs}, 1, set(), random.Random(7))
+    b = pick_question({1: list(reversed(qs))}, 1, set(), random.Random(7))
+    assert a.id == b.id

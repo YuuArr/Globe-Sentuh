@@ -7,6 +7,7 @@ Type commands in the terminal (or pass a script file):
     b            blue button  (learning mode)
     m            red button   (quiz mode; also leaves learning mode)
     say <text>   answer a voice question
+    # ...        comment (ignored)
     help         show this list
     quit         stop
 """
@@ -57,7 +58,7 @@ class SimulatedInput:
     def _parse(self, line: str) -> tuple[str, object]:
         word, _, rest = line.partition(" ")
         word = word.lower()
-        if not line:
+        if not line or line.startswith("#"):
             return ("empty", None)
         if word == "tap" and rest.strip():
             return ("tap", rest.strip())
@@ -69,11 +70,14 @@ class SimulatedInput:
             return ("touch", self.keymap[int(word)])
         return ("unknown", None)
 
-    def take(self, kind: str) -> object | None:
+    def take(self, kind: str, drop_others: bool = False) -> object | None:
         """Consume the next command if it is of ``kind``; otherwise return None.
 
         Commands are handled strictly in order, so a script behaves the same
-        every time it runs.
+        every time it runs. With ``drop_others`` a command of another kind is
+        thrown away instead, for devices that wait while every other input
+        has no effect (the card reader at idle, the microphone during a
+        voice question).
         """
         with self._lock:
             while True:
@@ -92,7 +96,10 @@ class SimulatedInput:
                         self.out(HELP)
                     continue
                 if found != kind:
-                    return None
+                    if not drop_others:
+                        return None
+                    self.out(f"(diabaikan: {self._queue.popleft()})")
+                    continue
                 self._queue.popleft()
                 return value if value is not None else True
 
@@ -160,10 +167,10 @@ class SimRfid:
         self.inp = inp
 
     def read_uid_nonblocking(self) -> str | None:
-        return self.inp.take("tap")
+        return self.inp.take("tap", drop_others=True)
 
     def read_uid_blocking(self) -> str:
-        while (uid := self.inp.take("tap")) is None:
+        while (uid := self.inp.take("tap", drop_others=True)) is None:
             time.sleep(0.05)
         return uid
 
@@ -176,7 +183,7 @@ class SimMicrophone:
         self.inp.out("[MIC] menunggu jawaban suara... (ketik: say <jawaban>)")
         deadline = time.monotonic() + timeout_s + phrase_limit_s
         while time.monotonic() < deadline:
-            heard = self.inp.take("say")
+            heard = self.inp.take("say", drop_others=True)
             if heard is not None:
                 return heard
             time.sleep(0.05)

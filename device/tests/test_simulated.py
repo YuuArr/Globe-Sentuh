@@ -79,3 +79,29 @@ def test_quit_raises():
     hw, _ = make(["quit"])
     with pytest.raises(EndOfInput):
         hw.buttons.learn_pressed()
+
+
+def test_comment_lines_are_ignored_silently():
+    hw, out = make(["# a comment", "  # indented", "m"])
+    assert hw.buttons.quiz_pressed() is True
+    assert not any("Perintah tidak dikenal" in line for line in out)
+
+
+def test_card_reader_drops_commands_that_do_nothing_while_waiting_for_a_card():
+    # On the real device, pressing a button or touching the globe while it
+    # waits for a card has no effect; the command must not block the reader.
+    hw, out = make(["m", "say asia", "1", "tap 100000000001"])
+    assert hw.rfid.read_uid_nonblocking() == "100000000001"
+    assert sum("diabaikan" in line for line in out) == 3
+
+
+def test_script_with_leftover_commands_still_ends():
+    hw, _ = make(["say asia"])
+    with pytest.raises(EndOfInput):
+        hw.rfid.read_uid_nonblocking()
+
+
+def test_microphone_drops_non_voice_commands():
+    hw, out = make(["1", "b", "say eropa"])
+    assert hw.mic.listen(4, 4) == "eropa"
+    assert sum("diabaikan" in line for line in out) == 2

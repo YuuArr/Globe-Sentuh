@@ -1,0 +1,33 @@
+# Scripted demo session. Run against the Docker web stack:
+#   python -m globe_sentuh --simulate --fast --seed 7 --script examples/demo.txt
+# Answers were written for seed 7 and the demo question bank; with another
+# seed the questions change and some answers will simply be wrong.
+
+# An unregistered card, then the demo card of "Siswa Demo Satu"
+tap 999999999999
+tap 100000000001
+
+# Learning mode (blue button): touch Asia, Afrika, Australia, then leave
+b
+1
+3
+5
+m
+
+# Quiz mode (red button): 10 adaptive questions
+tap 100000000001
+m
+say australia
+say sahara
+say tidak tahu
+say panjang
+say lempeng samudra
+2
+4
+4
+4
+5
+say lempeng benua
+1
+say tropis
+quit
