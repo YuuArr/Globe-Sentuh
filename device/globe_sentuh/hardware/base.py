@@ -3,7 +3,8 @@ same on a Raspberry Pi, in the keyboard simulator and in unit tests."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Protocol
 
 
@@ -55,3 +56,4 @@ class Hardware:
     mic: Microphone
     speaker: Speaker
     clock: Clock
+    cleanup: Callable[[], None] = field(default=lambda: None)
